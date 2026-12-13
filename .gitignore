@@ -1,0 +1,13 @@
+# Dependencies & build
+node_modules
+dist
+dist-ssr
+*.local
+
+# Local Node toolchain
+.toolchain
+
+# Editor & OS
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
