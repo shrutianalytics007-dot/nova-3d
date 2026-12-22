@@ -5,7 +5,8 @@ import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision';
 import * as THREE from 'three';
 import { COLLECTION, SIZE_SCALE_MAP } from '../../data/collection';
 import { useStore } from '../../store/useStore';
-import { GarmentMesh } from '../canvas/GarmentSwitcher';
+import { applyCustomColorToFabric, GarmentMesh } from '../canvas/GarmentSwitcher';
+import { CustomGlbModel } from '../canvas/CustomGlbModel';
 import { lerpAngle, normalizedToWorld, type PoseTransform } from '../../utils/poseSmoother';
 
 const TRYON_CAMERA_Z = 3.2;
@@ -19,8 +20,11 @@ interface OverlayMeshProps {
 function TryOnGarment3D({ poseRef }: OverlayMeshProps) {
   const selectedGarmentId = useStore((s) => s.selectedGarmentId);
   const selectedFabricByGarment = useStore((s) => s.selectedFabricByGarment);
+  const customColorByGarment = useStore((s) => s.customColorByGarment);
   const selectedSize = useStore((s) => s.selectedSize);
   const calibration = useStore((s) => s.tryOnCalibration);
+  const useCustomGlb = useStore((s) => s.useCustomGlb);
+  const customGlbUrl = useStore((s) => s.customGlbUrl);
 
   const garment = useMemo(
     () => COLLECTION.find((g) => g.id === selectedGarmentId) ?? COLLECTION[0],
@@ -28,8 +32,9 @@ function TryOnGarment3D({ poseRef }: OverlayMeshProps) {
   );
   const fabric = useMemo(() => {
     const fId = selectedFabricByGarment[garment.id];
-    return garment.fabrics.find((f) => f.id === fId) ?? garment.fabrics[0];
-  }, [garment, selectedFabricByGarment]);
+    const preset = garment.fabrics.find((f) => f.id === fId) ?? garment.fabrics[0];
+    return applyCustomColorToFabric(preset, customColorByGarment[garment.id]);
+  }, [garment, selectedFabricByGarment, customColorByGarment]);
 
   const groupRef = useRef<THREE.Group>(null);
   const smoothed = useRef({
@@ -73,7 +78,11 @@ function TryOnGarment3D({ poseRef }: OverlayMeshProps) {
     <group ref={groupRef}>
       {/* Offset model so its shoulder line sits at the tracked shoulder midpoint */}
       <group position={[0, -0.66, 0]}>
-        <GarmentMesh garmentId={garment.id} fabric={fabric} />
+        {useCustomGlb && customGlbUrl ? (
+          <CustomGlbModel url={customGlbUrl} targetHeight={1.45} />
+        ) : (
+          <GarmentMesh garmentId={garment.id} fabric={fabric} />
+        )}
       </group>
     </group>
   );
@@ -450,13 +459,13 @@ export function LiveTryOnStage() {
 
     ctx.drawImage(glCanvas, 0, 0, width, height);
 
-    // Subtle Maison Aurelia editorial stamp
+    // Subtle NOVA editorial stamp
     ctx.fillStyle = 'rgba(201, 169, 110, 0.9)';
     ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('MAISON AURELIA  ·  LIVE ATELIER TRY-ON', 24, height - 24);
+    ctx.fillText('NOVA  ·  LIVE ATELIER TRY-ON', 24, height - 24);
 
     const link = document.createElement('a');
-    link.download = `maison-aurelia-${garment.id}.png`;
+    link.download = `nova-${garment.id}.png`;
     link.href = out.toDataURL('image/png');
     link.click();
   }, [snapshotRequestCount]);

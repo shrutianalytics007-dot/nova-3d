@@ -33,6 +33,16 @@ export interface CameraPreset {
   target: [number, number, number];
 }
 
+export interface GarmentSpecifications {
+  composition: string;
+  lining: string;
+  origin: string;
+  care: string;
+  silhouetteCut: string;
+  leadTime: string;
+  weightGrams: string;
+}
+
 export interface GarmentItem {
   id: GarmentId;
   name: string;
@@ -42,6 +52,7 @@ export interface GarmentItem {
   edition: string;
   description: string;
   craftNotes: string[];
+  specifications: GarmentSpecifications;
   fabrics: FabricPreset[];
   /** Try-on calibration relative to shoulder midpoint */
   tryOn: {
@@ -57,6 +68,93 @@ export interface GarmentItem {
     position: [number, number, number];
   }[];
 }
+
+export interface SizeChartRow {
+  size: GarmentSize;
+  eu: string;
+  us: string;
+  uk: string;
+  chestCm: [number, number];
+  waistCm: [number, number];
+  hipCm: [number, number];
+  shoulderCm: number;
+  notes: string;
+}
+
+export interface CuratedColorSwatch {
+  id: string;
+  name: string;
+  hex: string;
+}
+
+export const CURATED_ATELIER_SWATCHES: CuratedColorSwatch[] = [
+  { id: 'nova-obsidian', name: 'Nocturnal Obsidian', hex: '#14141a' },
+  { id: 'nova-champagne', name: 'Nova Champagne', hex: '#d4b475' },
+  { id: 'nova-ivory', name: 'Alabaster Ivory', hex: '#eae2d4' },
+  { id: 'nova-bordeaux', name: 'Velvet Bordeaux', hex: '#581623' },
+  { id: 'nova-emerald', name: 'Deep Emerald', hex: '#124033' },
+  { id: 'nova-sapphire', name: 'Midnight Sapphire', hex: '#17294a' },
+  { id: 'nova-amethyst', name: 'Imperial Plum', hex: '#3d193b' },
+  { id: 'nova-rose', name: 'Rose Bronze', hex: '#9d625a' },
+];
+
+export const SIZE_CONSULTING_CHART: SizeChartRow[] = [
+  {
+    size: 'XS',
+    eu: '34',
+    us: '0–2',
+    uk: '6',
+    chestCm: [78, 83],
+    waistCm: [60, 65],
+    hipCm: [86, 91],
+    shoulderCm: 38,
+    notes: 'Close sculpted silhouette with minimal ease through the waist.',
+  },
+  {
+    size: 'S',
+    eu: '36',
+    us: '4',
+    uk: '8',
+    chestCm: [84, 88],
+    waistCm: [66, 70],
+    hipCm: [92, 96],
+    shoulderCm: 39.5,
+    notes: 'Tailored atelier fit balancing structured shoulders and clean drape.',
+  },
+  {
+    size: 'M',
+    eu: '38',
+    us: '6–8',
+    uk: '10',
+    chestCm: [89, 94],
+    waistCm: [71, 76],
+    hipCm: [97, 102],
+    shoulderCm: 41,
+    notes: 'NOVA house standard cut; ideal for effortless evening movement.',
+  },
+  {
+    size: 'L',
+    eu: '40–42',
+    us: '10–12',
+    uk: '12–14',
+    chestCm: [95, 102],
+    waistCm: [77, 84],
+    hipCm: [103, 110],
+    shoulderCm: 43,
+    notes: 'Relaxed architectural ease with generous shoulder and hem drape.',
+  },
+  {
+    size: 'Bespoke',
+    eu: 'Custom',
+    us: 'Made to Measure',
+    uk: 'Bespoke',
+    chestCm: [74, 122],
+    waistCm: [56, 106],
+    hipCm: [82, 128],
+    shoulderCm: 44,
+    notes: 'Individually drafted paper pattern from your exact NOVA atelier measurements.',
+  },
+];
 
 export const CAMERA_PRESETS: CameraPreset[] = [
   {
@@ -88,9 +186,9 @@ export const CAMERA_PRESETS: CameraPreset[] = [
 export const SIZE_SCALE_MAP: Record<GarmentSize, { xz: number; y: number; fitLabel: string }> = {
   XS: { xz: 0.93, y: 0.97, fitLabel: 'Close Sculpted Fit · 34 EU' },
   S: { xz: 0.97, y: 0.99, fitLabel: 'Tailored Fit · 36 EU' },
-  M: { xz: 1.0, y: 1.0, fitLabel: 'Atelier Standard · 38 EU' },
+  M: { xz: 1.0, y: 1.0, fitLabel: 'NOVA Standard · 38 EU' },
   L: { xz: 1.06, y: 1.02, fitLabel: 'Relaxed Drape · 40 EU' },
-  Bespoke: { xz: 1.02, y: 1.03, fitLabel: 'Custom Maison Cut · Made to Measure' },
+  Bespoke: { xz: 1.02, y: 1.03, fitLabel: 'NOVA Made to Measure' },
 };
 
 export const COLLECTION: GarmentItem[] = [
@@ -100,7 +198,7 @@ export const COLLECTION: GarmentItem[] = [
     subtitle: 'Double-Breasted Evening Jacket',
     category: 'Evening Tailoring',
     price: 3450,
-    edition: 'Atelier Run · 01 / 40',
+    edition: 'NOVA Atelier Run · 01 / 40',
     description:
       'Architectural hourglass tailoring sculpted in dense Italian pile velvet with silk-faced peaked lapels and brushed champagne-gold hardware.',
     craftNotes: [
@@ -108,6 +206,15 @@ export const COLLECTION: GarmentItem[] = [
       'Silk-satin peaked lapel facing',
       '24k-toned brushed brass buttons',
     ],
+    specifications: {
+      composition: '82% Mulberry Silk Pile Velvet, 18% Cupro Structural Weave',
+      lining: '100% Jacquard Signature NOVA Habotai Silk',
+      origin: 'Drafted in Paris · Hand-loomed Velvet from Como, Italy',
+      care: 'Specialist couture dry clean only; steam gently from reverse',
+      silhouetteCut: 'Cinched hourglass waist with roped architectural shoulder',
+      leadTime: 'Ready-to-ship in 48h · Bespoke tailoring 14 days',
+      weightGrams: '680 g (Structured Canvas)',
+    },
     tryOn: {
       baseScale: 1.0,
       offsetY: -0.34,
@@ -198,11 +305,11 @@ export const COLLECTION: GarmentItem[] = [
   },
   {
     id: 'aurelia-gown',
-    name: 'Aurelia Draped Gown',
+    name: 'Nova Draped Gown',
     subtitle: 'Bias-Cut Liquid Silk Evening Dress',
     category: 'Gala Couture',
     price: 4900,
-    edition: 'Red Carpet Capsule · 02 / 25',
+    edition: 'NOVA Red Carpet · 02 / 25',
     description:
       'Floor-grazing bias-cut gown engineered for liquid movement under evening spotlights, anchored by a sculpted sweetheart bodice and golden waist hardware.',
     craftNotes: [
@@ -210,6 +317,15 @@ export const COLLECTION: GarmentItem[] = [
       'Internal corseted silk lining',
       'Micro-pleated column skirt',
     ],
+    specifications: {
+      composition: '100% Double-Faced Heavy Charmeuse Mulberry Silk (30 Momme)',
+      lining: '100% Silk Organza Internal Corsetry & Crêpe de Chine Skirt Lining',
+      origin: 'Draped & Pleated in Milan · Finished at NOVA Atelier',
+      care: 'Professional silk dry clean; store hung on padded satin hanger',
+      silhouetteCut: '45° bias fluid column with sculpted sweetheart bustier',
+      leadTime: 'Ready-to-ship in 72h · Bespoke hem & bodice 18 days',
+      weightGrams: '540 g (Fluid Drape)',
+    },
     tryOn: {
       baseScale: 1.04,
       offsetY: -0.62,
@@ -304,7 +420,7 @@ export const COLLECTION: GarmentItem[] = [
     subtitle: 'Architectural Opera Coat',
     category: 'Runway Outerwear',
     price: 4200,
-    edition: 'Atelier Run · 03 / 30',
+    edition: 'NOVA Atelier Run · 03 / 30',
     description:
       'Commanding floor-skimming opera cape featuring a sculpted mandarin stand collar, winged shoulder architecture, and a hammered gold chain clasp.',
     craftNotes: [
@@ -312,6 +428,15 @@ export const COLLECTION: GarmentItem[] = [
       'Double-faced cashmere & silk blend',
       'Removable hammered gold collar chain',
     ],
+    specifications: {
+      composition: '85% Virgin Cashmere, 15% Mulberry Silk Double-Face Felt',
+      lining: 'Unlined hand-split double-faced seams with silk collar facing',
+      origin: 'Woven in Biella, Italy · Hand-finished in Paris',
+      care: 'Dry clean only; detach hammered brass chain prior to care',
+      silhouetteCut: 'Sweeping A-line opera drape with triple-interlined stand collar',
+      leadTime: 'Ready-to-ship in 48h · Bespoke length adjustment 10 days',
+      weightGrams: '940 g (Double-Face)',
+    },
     tryOn: {
       baseScale: 1.08,
       offsetY: -0.45,
@@ -391,7 +516,7 @@ export const COLLECTION: GarmentItem[] = [
     subtitle: 'Sculpted Metallic Couture Bodice',
     category: 'Cocktail & Afterparty',
     price: 2680,
-    edition: 'Limited Atelier · 04 / 50',
+    edition: 'NOVA Limited · 04 / 50',
     description:
       'Hand-embroidered micro-sequin corset sculpted with architectural boning channels, satin waist piping, and iridescent light-catching facets.',
     craftNotes: [
@@ -399,6 +524,15 @@ export const COLLECTION: GarmentItem[] = [
       'Micro-paillette iridescent overlay',
       'Satin-bound sweetheart neckline',
     ],
+    specifications: {
+      composition: 'Hand-sewn Metallic Micro-Paillettes over Silk Tulle',
+      lining: '100% Cotton Coutil Strength Layer + Silk Satin Skin Lining',
+      origin: 'Embroidered in Antwerp · Boned & Fitted at NOVA Atelier',
+      care: 'Spot clean lining or specialist couture care; store flat',
+      silhouetteCut: 'Sculpted hourglass basque waist with sweetheart bustline',
+      leadTime: 'Ready-to-ship in 48h · Custom rib & bust contour 12 days',
+      weightGrams: '420 g (Steel-Boned)',
+    },
     tryOn: {
       baseScale: 0.96,
       offsetY: -0.28,

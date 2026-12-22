@@ -11,6 +11,7 @@ import {
 } from '../../data/collection';
 import { useStore } from '../../store/useStore';
 import { AtelierMannequin } from './AtelierMannequin';
+import { CustomGlbModel } from './CustomGlbModel';
 import { NocturneTuxedo } from './garments/NocturneTuxedo';
 import { AureliaGown } from './garments/AureliaGown';
 import { SovereignCape } from './garments/SovereignCape';
@@ -34,6 +35,23 @@ export function GarmentMesh({ garmentId, fabric }: GarmentMeshProps) {
   }
 }
 
+export function applyCustomColorToFabric(
+  fabric: FabricPreset,
+  customHex: string | null | undefined,
+): FabricPreset {
+  if (!customHex) return fabric;
+  const base = new THREE.Color(customHex);
+  const sheen = base.clone().lerp(new THREE.Color('#f7e8cb'), 0.45);
+  const accent = base.clone().lerp(new THREE.Color('#c9a96e'), 0.35);
+  return {
+    ...fabric,
+    color: customHex,
+    swatchHex: customHex,
+    sheenColor: `#${sheen.getHexString()}`,
+    accentColor: `#${accent.getHexString()}`,
+  };
+}
+
 interface SwitcherProps {
   showMannequin?: boolean;
   showHotspots?: boolean;
@@ -45,10 +63,15 @@ export function GarmentSwitcher({
 }: SwitcherProps) {
   const selectedGarmentId = useStore((s) => s.selectedGarmentId);
   const selectedFabricByGarment = useStore((s) => s.selectedFabricByGarment);
+  const customColorByGarment = useStore((s) => s.customColorByGarment);
   const selectedSize: GarmentSize = useStore((s) => s.selectedSize);
   const hotspotsEnabled = useStore((s) => s.showHotspots);
   const activeHotspotId = useStore((s) => s.activeHotspotId);
   const setActiveHotspot = useStore((s) => s.setActiveHotspot);
+  const turntableAngleDeg = useStore((s) => s.turntableAngleDeg);
+
+  const useCustomGlb = useStore((s) => s.useCustomGlb);
+  const customGlbUrl = useStore((s) => s.customGlbUrl);
 
   const garment = useMemo(
     () => COLLECTION.find((g) => g.id === selectedGarmentId) ?? COLLECTION[0],
@@ -57,13 +80,13 @@ export function GarmentSwitcher({
 
   const fabric = useMemo(() => {
     const fId = selectedFabricByGarment[garment.id];
-    return garment.fabrics.find((f) => f.id === fId) ?? garment.fabrics[0];
-  }, [garment, selectedFabricByGarment]);
+    const preset = garment.fabrics.find((f) => f.id === fId) ?? garment.fabrics[0];
+    return applyCustomColorToFabric(preset, customColorByGarment[garment.id]);
+  }, [garment, selectedFabricByGarment, customColorByGarment]);
 
   const groupRef = useRef<THREE.Group>(null);
   const targetScale = SIZE_SCALE_MAP[selectedSize];
 
-  // Smooth spring interpolation for garment size changes & subtle breathing motion
   useFrame((_, delta) => {
     if (!groupRef.current) return;
     const speed = Math.min(1, delta * 7);
@@ -82,16 +105,30 @@ export function GarmentSwitcher({
       targetScale.xz,
       speed,
     );
+    const targetRotY = THREE.MathUtils.degToRad(turntableAngleDeg);
+    groupRef.current.rotation.y = THREE.MathUtils.lerp(
+      groupRef.current.rotation.y,
+      targetRotY,
+      speed,
+    );
   });
+
+  const renderingCustomGlb = useCustomGlb && Boolean(customGlbUrl);
 
   return (
     <group ref={groupRef}>
-      {showMannequin && <AtelierMannequin showPedestal={true} />}
-      <GarmentMesh garmentId={garment.id} fabric={fabric} />
+      {showMannequin && !renderingCustomGlb && <AtelierMannequin showPedestal={true} />}
 
-      {/* Interactive 3D Atelier Craft Hotspots */}
+      {renderingCustomGlb && customGlbUrl ? (
+        <CustomGlbModel url={customGlbUrl} targetHeight={1.55} />
+      ) : (
+        <GarmentMesh garmentId={garment.id} fabric={fabric} />
+      )}
+
+      {/* Interactive 3D Atelier Craft Hotspots (collection pieces) */}
       {showHotspots &&
         hotspotsEnabled &&
+        !renderingCustomGlb &&
         garment.hotspots.map((spot) => {
           const isOpen = activeHotspotId === spot.id;
           return (
@@ -126,7 +163,7 @@ export function GarmentSwitcher({
                 {isOpen && (
                   <div className="luxury-glass pointer-events-auto mt-2 w-52 rounded-lg p-3 text-left shadow-2xl">
                     <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-[#c9a96e]">
-                      Atelier Detail
+                      NOVA Detail
                     </p>
                     <p className="font-editorial mt-0.5 text-base font-medium text-[#f5f0e6]">
                       {spot.label}
